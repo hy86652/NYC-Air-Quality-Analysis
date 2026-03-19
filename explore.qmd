@@ -1,0 +1,567 @@
+---
+title: "NYC Air Quality"
+subtitle: "Exploration"
+format: pdf
+execute:
+  echo: true
+---
+
+# Objective(s)
+
+The objective of this project is to investigate spatial and temporal patterns of air quality in New York City and to generate insights that can inform public health and urban policy. Specifically, we aim to address the following research questions:
+
+1.  **Temporal** **dynamics**: How do concentrations of major pollutants (PM2.5, NO₂, O₃) vary across seasons and years, and what long‑term trends can be identified?
+
+2.  **Spatial disparities**: Which neighborhoods or boroughs experience consistently higher pollution levels, and how do these disparities correlate with socioeconomic and demographic indicators?
+
+3.  **Policy relevance**: How can the observed spatial and temporal patterns of air quality provide general guidance for city planning and public health awareness, without requiring detailed policy evaluation?
+
+By combining predictive modeling with interpretable analysis, this project not only characterizes air quality trends but also connects statistical evidence to actionable strategies for city planning, environmental justice, and community health.
+
+# Data collection and cleaning
+
+Have an initial draft of your data cleaning appendix. Document every step that takes your raw data file(s) and turns it into the analysis-ready data set that you would submit with your final project. Include text narrative describing your data collection (downloading, scraping, surveys, etc) and any additional data curation/cleaning (merging data frames, filtering, transformations of variables, etc). Include code for data curation/cleaning, but not collection.
+
+```{r}
+install.packages("tidyverse")
+install.packages("janitor")
+install.packages("lubridate")
+library(tidyverse)
+library(janitor)
+library(lubridate)
+```
+
+In the first stage, we conducted an initial loading and inspection of the raw dataset to understand its structure and identify potential quality issues:
+
+1\. loaded and glimpsed the raw structure of the dataset.
+
+2\. Identified inconsistent and unstructured variable names. several column headers and text fields contained spaces, hyphens, or mixed capitalization. These were standardized to lowercase and underscore-separated format.
+
+3\. Removed blank or irrelevant columns, such as the empty message column.
+
+4\. checked all distinctive indicator names in the name column and noticed that they belongs to very different groups.
+
+```{r}
+# Load and standardize column and value names from raw air quality data
+air_raw <- read_csv("data/Air_Quality_20251017.csv", show_col_types = FALSE) |>
+  clean_names() |> # Convert column names to lowercase with underscores
+  select(-any_of("message")) |> # remove message column because it's empty and not useful
+  mutate(across(
+    where(is.character),
+    ~ str_replace_all(.x, "[-\\s]+", "_") |> # Replace spaces/hyphens with underscores
+      str_to_lower() |> # Make them lowercase text
+      str_trim()
+  ))
+
+# Check and view all distinct indicator names
+indicator_list <- air_raw |>
+  distinct(name) |>
+  arrange(name)
+
+glimpse(air_raw)
+print(indicator_list, n = Inf)
+
+```
+
+Second stage:
+
+The dataset includes a mix of environmental, mobility, and health indicators. To make later analysis simpler, we creted a new categorical variable name_type.
+
+```{r}
+# separate indicators (name) into different types and create a name_type column.
+air_indicator_types <- air_raw |>
+  mutate(
+    name_type = case_when(
+      # Health symptom indicators
+      str_detect(
+        name,
+        "asthma|respiratory|cardiac|hospital|emergency|death|mortality|visits due to"
+      ) ~
+        "symptoms",
+
+      # Mobility symptom indicators
+      str_detect(name, "vehicle_miles") ~ "mobility",
+
+      # Pollution / Emissions indicators
+      str_detect(
+        name,
+        "ozone|no2|so2|pm|boiler|emission|benzene|formaldehyde|toxic"
+      ) ~
+        "air_pollution",
+
+      TRUE ~ "other"
+    )
+  ) |>
+  relocate(name_type, .after = name)
+air_indicator_types |> count(name_type)
+```
+
+Third Stage:
+
+The raw column time_period contained inconsistent formats such as “Summer 2023,” “2015–2016,” and “Annual Average.” We normalized all records into standardized start and end dates using lubridate and created a new duration (in days) variable through calculation. This way, it enables precise temporal analyses (e.g., pollutant trends over time) and converts the ambiguous periods into quantifiable durations for future analysis.
+
+```{r}
+# Restructure the messay and unstructured values in time period column (ex: summer 2016, 2015-2016), generate end date and add new duration column.
+air <- air_indicator_types |>
+  mutate(
+    # Extract start and end years
+    start_year = as.numeric(str_extract(time_period, "[0-9]{4}")),
+    end_year = as.numeric(str_extract(time_period, "(?<=-)[0-9]{2,4}$")),
+    end_year = case_when(
+      !is.na(end_year) & end_year < 100 ~ 2000 + end_year,
+      TRUE ~ end_year
+    ),
+    end_year = coalesce(end_year, start_year),
+    # Generate start and end dates
+    start_date = case_when(
+      str_detect(time_period, regex("^Summer", ignore_case = TRUE)) ~
+        ymd(paste0(start_year, "-06-01")),
+      str_detect(time_period, regex("^Winter", ignore_case = TRUE)) ~
+        ymd(paste0(start_year, "-12-01")),
+      TRUE ~ ymd(paste0(start_year, "-01-01"))
+    ),
+    end_date = case_when(
+      str_detect(time_period, regex("^Summer", ignore_case = TRUE)) ~
+        ymd(paste0(start_year, "-08-31")),
+      str_detect(time_period, regex("^Winter", ignore_case = TRUE)) ~
+        ymd(paste0(end_year, "-02-28")),
+      TRUE ~ ymd(paste0(end_year, "-12-31"))
+    ),
+
+    # Calculate duration in days
+    duration_days = as.numeric(end_date - start_date)
+  ) |>
+  # Drop the original time_period and other helper columns
+  select(-time_period, -start_year, -end_year) |>
+  arrange(start_date)
+names(air)
+```
+
+At last, we reordered some columns (ex: similar columns goes together) to make sure that the final dataset is human-readable and logically organized for immediate analysis or sharing.
+
+```{r}
+#reorder column
+air <- air |>
+  relocate(data_value, .after = geo_place_name)
+
+write_csv(air, "data/air_cleaned.csv")
+
+glimpse(air)
+```
+
+# Data description
+
+This section describes the data for analysis. The raw `bird_data` is environmental surveillance data provided by the NYC Department of Health and Mental Hygiene (DOHMH), presumably with public funding. Its purpose is to "better characterize air quality and health in NYC", as air pollution is a known health threat. Because this is not human subject data, individual consent was not applicable.
+
+The dataset's 12 attributes (columns) describe each "Air Quality Measurement" (observation/row). The data we are using is not raw sensor output; it has been preprocessed. Sensor readings were aggregated into "Mean" values and grouped into time periods. This collection process was likely influenced by DOHMH health priorities and the physical locations of monitoring stations. Our analysis will focus on a filtered **analysis-ready dataset** derived from this preprocessed data.
+
+### Raw Data Structure (`bird_data`)
+
+The `bird_data` tibble, as loaded from the CSV, contains 18.9K observations across the following 12 columns:
+
+| Column Name | Description (from Metadata) | Data Type (Raw) |
+|:-----------------------|:-----------------------|:-----------------------|
+| `Unique ID` | Unique record identifier. | Text |
+| `Indicator ID` | Identifier of the type of measured value. | Number |
+| `Name` | Name of the indicator. | Text |
+| `Measure` | How the indicator is measured. | Text |
+| `Measure Info` | Information (such as units) about the measure. | Text |
+| `Geo Type Name` | Geography type. | Text |
+| `Geo Join ID` | Identifier used for joining to mapping files. | Text |
+| `Geo Place Name` | Neighborhood name. | Text |
+| `Time Period` | Description of the time that the data applies to. | Text |
+| `Start_Date` | Date value for the start of the `Time Period`. | Floating Timestamp |
+| `Data Value` | The actual data value for this indicator. | Number |
+| `Message` | Notes that apply to the data value. | Text |
+
+### Analysis-Ready Data Structure (`air`)
+
+The **analysis-ready dataset** (named `air` in the cleaning script) is the result of processing the raw data. The following transformations were applied:
+
+The **analysis-ready dataset** (named `air` in the cleaning script) was derived from the raw data through several key cleaning steps. First, column names were standardized using `janitor::clean_names()` (for example, `Unique ID` became `unique_id`), and the empty `message` column was removed. A new `name_type` column was then created to categorize indicators into `symptoms`, `mobility`, `air_pollution`, or `other`. Finally, time data was normalized by replacing the original `time_period` (which has unstructured time period values like "Summer 2016", "2015-2016", and "Annual average" )and `start_date` columns with three new, consistently formatted columns: `start_date`, `end_date`, and `duration_days`. The final `air` tibble has below **13 columns**:
+
+| Column Name | Description | Data Type (Cleaned) |
+|:-----------------------|:-----------------------|:-----------------------|
+| `unique_id` | Unique record identifier. | Character |
+| `indicator_id` | Identifier of the type of measured value. | Double |
+| `name` | Name of the indicator. | Character |
+| `name_type` | **New:** Category of indicator. | Character |
+| `measure` | How the indicator is measured. | Character |
+| `measure_info` | Information (such as units) about the measure. | Character |
+| `geo_type_name` | Geography type. | Character |
+| `geo_join_id` | Identifier used for joining to mapping files. | Character |
+| `geo_place_name` | Neighborhood name. | Character |
+| `data_value` | The actual data value for this indicator. | Double |
+| `start_date` | **New:** Standardized start date of the period. | Date |
+| `end_date` | **New:** Standardized end date of the period. | Date |
+| `duration_days` | **New:** Calculated duration of the period in days. | Double |
+
+# Data limitations
+
+The initial review of the NYC Air Quality dataset (`bird_data`) reveals several limitations that must be addressed or acknowledged throughout the analysis. The cleaned dataset (`air`) optimized them.
+
+1.  **Non-Uniform Time Granularity (Solved)**
+    -   The `Time Period` column mixes "Annual" and "Winter" data, complicating consistent time-series analysis.
+2.  **Missing Causal/Explanatory Factors**
+    -   The 12 columns lack external data (like traffic and weather). This limits our ability to analyze *why* pollution levels change.
+3.  **Aggregated Geographic Resolution**
+    -   Data is at the "CD" (Community District) level, which is large and may mask local hotspots.
+4.  **Focus on Mean Measurement**
+    -   The data uses the "Mean" concentration, missing peak values which are critical for health impact analysis.
+5.  **Potential Data Quality Issues (Solved)**
+    -   The `Message` column indicates some `Data Value` records may have warnings (for example, based on small numbers).
+
+# Exploratory data analysis
+
+Perform an (initial) exploratory data analysis.
+
+#### First: Data Overview and Quality Check
+
+```{r}
+
+# Load required packages
+library(readr)
+library(dplyr)
+library(ggplot2)
+library(tidyr)
+
+# (0) Import dataset
+air <- read_csv("data/air_cleaned.csv")
+
+# Quick look at structure
+glimpse(air)
+
+# (1) Record counts by indicator name
+air %>%
+  filter(name_type == "air_pollution") %>%
+  count(name) %>%
+  ggplot(aes(x = reorder(name, n), y = n, fill = name)) +
+  geom_col(show.legend = FALSE) +
+  coord_flip() +
+  labs(
+    title = "Record Counts by Air Pollution Indicators",
+    x = "Indicator Name",
+    y = "Count"
+  )
+
+# (2) Record counts by geography type
+air %>%
+  count(geo_type_name) %>%
+  ggplot(aes(x = reorder(geo_type_name, n), y = n, fill = geo_type_name)) +
+  geom_col(show.legend = FALSE) +
+  coord_flip() +
+  labs(
+    title = "Record Counts by Geography Type",
+    x = "Geography Type",
+    y = "Count"
+  )
+
+# (3) Distribution of Data Value
+ggplot(air, aes(x = data_value, fill = name_type)) +
+  geom_histogram(bins = 30, alpha = 0.6, position = "identity") +
+  facet_wrap(~name_type, scales = "free_y") +
+  labs(
+    title = "Distribution of Data Values by Name Type",
+    x = "Data Value",
+    y = "Frequency"
+  )
+
+# (4) Value distribution of mobility indicators
+air %>%
+  filter(name_type == "mobility") %>%
+  ggplot(aes(x = name, y = data_value, fill = name)) +
+  geom_boxplot(show.legend = FALSE, alpha = 0.7) +
+  coord_flip() +
+  labs(
+    title = "Distribution of Mobility Indicator Values",
+    x = "Mobility Indicator",
+    y = "Data Value"
+  ) +
+  theme_minimal()
+```
+
+Observation:
+
+1.  From the first image, we can see that most of the air pollution data pertains to nitrogen dioxide, fine particles, and ozone; the rest are categories with smaller datasets.
+2.  In the second image, we can see that most of the recorded geographic types are UHF42, which means they are distinguished by neighborhood boundary scheme, and also by Community District.
+3.  The third chart represents the data values ​​under different name_types. We can see that for symptoms and mobility, most of the values ​​are right-skewed. This helps us to have a general understanding of the data's numerical distribution, which is convenient for subsequent analysis.
+4.  The fourth plot, we basically explore the data that in mobility name type, and we can see distribution of mobility is just three, which are annual vehicle miles traveled through different vehicle. We can see data value for trucks is so low, which is probably there are very few trucks running in NYC.
+
+#### Second: Univariate Analysis
+
+```{r}
+# (1) Record counts by name_type
+air %>%
+  count(name_type) %>%
+  ggplot(aes(x = reorder(name_type, n), y = n, fill = name_type)) +
+  geom_col(show.legend = FALSE) +
+  coord_flip() +
+  labs(title = "Record Counts by Name Type", x = "Name Type", y = "Count")
+
+# (2) Record counts by measure
+air %>%
+  count(measure) %>%
+  ggplot(aes(x = reorder(measure, n), y = n, fill = measure)) +
+  geom_col(show.legend = FALSE) +
+  coord_flip() +
+  labs(title = "Record Counts by Measure", x = "Measure", y = "Count")
+
+# (3) Record counts by measure_info
+air %>%
+  count(measure_info) %>%
+  ggplot(aes(x = reorder(measure_info, n), y = n, fill = measure_info)) +
+  geom_col(show.legend = FALSE) +
+  coord_flip() +
+  labs(title = "Record Counts by Measure Info", x = "Measure Info", y = "Count")
+
+# (4) Distribution of duration_days
+ggplot(air, aes(x = duration_days)) +
+  geom_histogram(bins = 30, fill = "orange", color = "white") +
+  labs(
+    title = "Distribution of Duration (days)",
+    x = "Duration (days)",
+    y = "Frequency"
+  )
+
+# (5) Distribution of fine_particles values
+air %>%
+  filter(name == "fine_particles_(pm_2.5)") %>%
+  ggplot(aes(x = data_value)) +
+  geom_histogram(bins = 40, fill = "steelblue", color = "white") +
+  geom_density(color = "red", linewidth = 1) +
+  labs(
+    title = "Distribution of Fine Particles (PM) Values",
+    x = "Fine Particles Value",
+    y = "Frequency"
+  )
+
+# (6) Record counts of symptom indicators (name_type == 'symptoms')
+air %>%
+  filter(name_type == "symptoms") %>%
+  count(name) %>%
+  ggplot(aes(x = reorder(name, n), y = n, fill = name)) +
+  geom_col(show.legend = FALSE) +
+  coord_flip() +
+  labs(
+    title = "Record Counts of Symptom Indicators",
+    x = "Symptom Indicator",
+    y = "Count"
+  )
+
+# (7) Distribution of ozone values
+air %>%
+  filter(name == "ozone_(o3)") %>%
+  ggplot(aes(x = data_value)) +
+  geom_histogram(bins = 40, fill = "steelblue", color = "white") +
+  geom_density(color = "red", linewidth = 1) +
+  labs(
+    title = "Distribution of ozone_(o3) Values",
+    x = "Fine Particles Value",
+    y = "Frequency"
+  )
+```
+
+Observation
+
+1.  The first chart in this section simply shows the percentage of data in our records for different name types such as air pollution and symptom.
+2.  The second figure shows the distribution of the measures in our records, which should be largely related to the name and type.
+3.  The third figure shows the distribution of measure info.
+4.  The fourth figure concludes the discussion by showing the distribution of duration, which allows us to understand the approximate distribution of duration during data collection.
+5.  The fifth chart shows the distribution of PM2.5 values. Overall, it follows a normal distribution, but unlike a typical distribution, the overall values ​​are slightly skewed to the right.
+6.  This diagram shows us the distribution of specific symptoms in symptom analysis. We can see many records of asthma emergencies due to different causes.
+7.  This chart also shows us the distribution of Ozone values, which generally conforms to a normal distribution, but unlike PM2.5, its distribution is slightly skewed to the left.
+
+#### Third: Bivariate Analysis
+
+```{r}
+
+# (1) Ozone values over time
+air %>%
+  filter(name == "ozone_(o3)") %>%
+  group_by(start_date) %>%
+  summarise(mean_value = mean(data_value, na.rm = TRUE)) %>%
+  ggplot(aes(x = start_date, y = mean_value)) +
+  geom_line(color = "steelblue") +
+  labs(title = "Ozone Levels Over Time", x = "end_date", y = "Mean Ozone Value")
+
+# (2) Fine particles (PM) values over time
+air %>%
+  filter(name == "fine_particles_(pm_2.5)") %>%
+  group_by(start_date) %>%
+  summarise(mean_value = mean(data_value, na.rm = TRUE)) %>%
+  ggplot(aes(x = start_date, y = mean_value)) +
+  geom_line(color = "darkgreen") +
+  labs(
+    title = "Fine Particles (PM) Levels Over Time",
+    x = "end_date",
+    y = "Mean Fine Particles Value"
+  )
+
+# (3) Nitrogen dioxide values over time
+air %>%
+  filter(name == "nitrogen_dioxide_(no2)") %>%
+  group_by(start_date) %>%
+  summarise(mean_value = mean(data_value, na.rm = TRUE)) %>%
+  ggplot(aes(x = start_date, y = mean_value)) +
+  geom_line(color = "firebrick") +
+  labs(
+    title = "Nitrogen Dioxide Levels Over Time",
+    x = "end_date",
+    y = "Mean NO2 Value"
+  )
+```
+
+Observation：
+
+1.  The first chart shows the trend of Ozone's average score across different end dates. We can see that it generally stays within the range of 25 to 35, but overall it has increased somewhat since 2020.
+2.  The second chart shows the level of Fine Particles over time. We see an overall downward trend, but there are jagged fluctuations within each time interval, indicating that the numerical level varies with the seasons.
+3.  The third chart shows the level of Nitrogen Dioxide over time. We see an overall downward trend, but with jagged fluctuations in each time interval, indicating that the level varies with the seasons. Furthermore, these fluctuations are more pronounced and regular in the numerical values ​​compared to Fine Particles.
+
+```{r}
+# (1) Top 10 regions by Ozone
+air %>%
+  filter(name == "ozone_(o3)") %>%
+  group_by(geo_place_name) %>%
+  summarise(mean_value = mean(data_value, na.rm = TRUE)) %>%
+  arrange(desc(mean_value)) %>%
+  slice_head(n = 10) %>%
+  ggplot(aes(x = reorder(geo_place_name, mean_value), y = mean_value)) +
+  geom_col(fill = "steelblue") +
+  geom_text(
+    aes(label = round(mean_value, 2)),
+    hjust = -0.2,
+    size = 3.5,
+    color = "black"
+  ) +
+  coord_flip() +
+  labs(
+    title = "Top 10 Regions by Ozone Levels",
+    x = "Region",
+    y = "Mean Ozone Value"
+  ) +
+  theme_minimal()
+
+# (2) Top 10 regions by Fine Particles
+fine_top10 <- air %>%
+  filter(name == "fine_particles_(pm_2.5)") %>%
+  group_by(geo_place_name) %>%
+  summarise(mean_value = mean(data_value, na.rm = TRUE)) %>%
+  arrange(desc(mean_value)) %>%
+  slice_head(n = 10)
+
+ggplot(
+  fine_top10,
+  aes(x = reorder(geo_place_name, mean_value), y = mean_value)
+) +
+  geom_col(fill = "darkgreen") +
+  geom_text(
+    aes(label = round(mean_value, 2)),
+    hjust = -0.1,
+    size = 3.5,
+    color = "black"
+  ) +
+  coord_flip() +
+  labs(
+    title = "Top 10 Regions by Fine Particles",
+    x = "Region",
+    y = "Mean Fine Particles Value"
+  ) +
+  theme_minimal() +
+  expand_limits(y = max(fine_top10$mean_value) * 1.1)
+
+
+# (3) Top 10 regions by Nitrogen Dioxide
+no2_top10 <- air %>%
+  filter(name == "nitrogen_dioxide_(no2)") %>%
+  group_by(geo_place_name) %>%
+  summarise(mean_value = mean(data_value, na.rm = TRUE)) %>%
+  arrange(desc(mean_value)) %>%
+  slice_head(n = 10)
+
+ggplot(
+  no2_top10,
+  aes(x = reorder(geo_place_name, mean_value), y = mean_value)
+) +
+  geom_col(fill = "firebrick") +
+  geom_text(
+    aes(label = round(mean_value, 2)),
+    hjust = -0.1,
+    size = 3.5,
+    color = "black"
+  ) +
+  coord_flip() +
+  labs(
+    title = "Top 10 Regions by Nitrogen Dioxide",
+    x = "Region",
+    y = "Mean NO2 Value"
+  ) +
+  theme_minimal() +
+  expand_limits(y = max(no2_top10$mean_value) * 1.1)
+
+```
+
+Observation:
+
+1.  These three graphs show the top 10 regions with the highest average values ​​under three different pollution levels.
+2.  We can see that the values ​​for the top ten regions are not significantly different across any single indicator, which precisely illustrates the widespread and diffuse nature of air pollution.
+3.  Furthermore, we can see that many areas overlap in the images of Fine Paricles and Nitrogen Dioxide, and given the similarity in how their values ​​change over time, the relationship between these two indicators is worth exploring.
+
+```{r}
+
+# (1) Asthma ED Visits due to PM2.5
+air %>%
+  filter(name == "asthma_emergency_department_visits_due_to_pm2.5") %>%
+  group_by(start_date) %>%
+  summarise(mean_value = mean(data_value, na.rm = TRUE)) %>%
+  ggplot(aes(x = start_date, y = mean_value)) +
+  geom_line(color = "steelblue") +
+  labs(
+    title = "Asthma ED Visits due to PM2.5 Over Time",
+    x = "Date",
+    y = "Mean Value"
+  ) +
+  theme_minimal()
+
+# (2) Cardiovascular Hospitalizations due to PM2.5 (Age 40+)
+air %>%
+  filter(name == "cardiovascular_hospitalizations_due_to_pm2.5_(age_40+)") %>%
+  group_by(start_date) %>%
+  summarise(mean_value = mean(data_value, na.rm = TRUE)) %>%
+  ggplot(aes(x = start_date, y = mean_value)) +
+  geom_line(color = "darkgreen") +
+  labs(
+    title = "Cardiovascular Hospitalizations (40+) due to PM2.5 Over Time",
+    x = "Date",
+    y = "Mean Value"
+  ) +
+  theme_minimal()
+
+# (3) Cardiac and Respiratory Deaths due to Ozone
+air %>%
+  filter(name == "cardiac_and_respiratory_deaths_due_to_ozone") %>%
+  group_by(start_date) %>%
+  summarise(mean_value = mean(data_value, na.rm = TRUE)) %>%
+  ggplot(aes(x = start_date, y = mean_value)) +
+  geom_line(color = "firebrick") +
+  labs(
+    title = "Cardiac and Respiratory Deaths due to Ozone Over Time",
+    x = "Date",
+    y = "Mean Value"
+  ) +
+  theme_minimal()
+
+```
+
+Observation:
+
+1.  The first plot shows the asthma ED visits data due to PM2.5 over time. And the plot shows a stable downward trend, which means the PM2.5 has been handling well over years so that fewer people go to hospital for it.
+2.  The second plot presents the cardiovascular hospitalization due to PM2.5 over time. It also follows a downward trending, but there is a hike around 2014, which is very interesting and worth to find out on later analysis.
+3.  The third plot shows that cardiac and respiratory deaths due to Ozone over time. we can see it it actually does not change much, it just float around 5.10 to 4.85.
+
+# Questions for reviewers
+
+List specific questions for your peer reviewers and project mentor to answer in giving you feedback on this phase.
+
+-   Do you think my current data cleaning and standardization steps are sufficient, or are there potential inconsistencies I might have overlooked? I asked this because there are three different types of data in our dataset. Instead of splitting them, we decided to give a name type to differentiate them when analysis. Do you think it is a good idea?
+
+-   Based on the EDA, do you think the dataset is ready for modeling, or should I refine the exploratory phase further?

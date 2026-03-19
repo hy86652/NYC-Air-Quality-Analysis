@@ -1,0 +1,323 @@
+---
+title: "Appendices"  
+subtitle: "INFO 5125 Team mile-bire project Appendices"
+format: pdf            
+execute: 
+  echo: false         
+  warning: false        
+  message: false        
+---
+
+
+# Appendices
+
+## Data Cleaning
+
+This appendix details the data cleaning steps performed on the raw data to produce the analysis-ready dataset.
+
+### What Preprocessing Was Done
+
+To prepare the datasets for analysis and use them for the Shiny application, we applied a structured cleaning pipeline across all datasets. For the air-quality data, we standardized inconsistent variable names, removed empty or irrelevant columns, cleaned text fields, and created a new name_type variable to categorize indicators into meaningful groups (e.g., air pollution, mobility, symptoms) for future filtering purposes. We then normalized irregular time_period values into consistent start_date, end_date, and duration_days variables for more accurate analysis of air quality across temporal and seasonal measurements. For the socioeconomic datasets, we applied a unified cleaning approach that includes standardizing column names, converting comma-formatted numbers and percentage strings (often containing confidence intervals) into numeric values, normalizing the year field, and harmonizing geographic identifiers across all four indicators. Because these datasets share a common raw structure(**TimePeriod**, **GeoType**, **GeoID**, **Geography**, **Number**, and **Percent**) and Air quality dataset also has columns **GeoType and Geography**, this consistent pipeline can make sure that they could be smoothly merged with the air-quality dataset for correlation and spatial analyses.
+
+Data cleaning code for air-quality dataset(from explore.qmd):
+
+``` r
+#| eval: false
+#| echo: true
+
+library(tidyverse)
+library(janitor)
+library(lubridate)
+# Load raw air quality data
+air_raw <- read_csv("data/Air_Quality_20251017.csv", show_col_types = FALSE) |> 
+  clean_names() |> # Convert column names to lowercase with underscores
+  select(-any_of("message")) |> # remove message column because it's empty and not useful
+  mutate(across(
+    where(is.character), 
+    ~ str_replace_all(.x, "[-\\s]+", "_") |> # Replace spaces/hyphens with underscores
+      str_to_lower() |> # Make them lowercase text
+      str_trim()
+  ))
+
+# Check and view all distinct indicator names
+indicator_list <- air_raw |> 
+  distinct(name) |> 
+  arrange(name)
+
+print(indicator_list, n = Inf)
+
+# separate indicators (name) into different types and create a name_type column.
+air_indicator_types <- air_raw |> 
+  mutate(
+    name_type = case_when(
+      # Health symptom indicators
+      str_detect(
+        name,
+        "asthma|respiratory|cardiac|hospital|emergency|death|mortality|visits due to"
+      ) ~ 
+        "symptoms",
+      
+      # Mobility symptom indicators
+      str_detect(name, "vehicle_miles") ~ "mobility",
+      
+      # Pollution / Emissions indicators
+      str_detect(
+        name,
+        "ozone|no2|so2|pm|boiler|emission|benzene|formaldehyde|toxic"
+      ) ~ 
+        "air_pollution",
+      
+      TRUE ~ "other"
+    )
+  ) |> 
+  relocate(name_type, .after = name)
+air_indicator_types |> count(name_type)
+# Restructure ime period column 
+air <- air_indicator_types |> 
+  mutate(
+    # Extract start and end years
+    start_year = as.numeric(str_extract(time_period, "[0-9]{4}")),
+    end_year = as.numeric(str_extract(time_period, "(?<=-)[0-9]{2,4}$")),
+    end_year = case_when(
+      !is.na(end_year) & end_year < 100 ~ 2000 + end_year,
+      TRUE ~ end_year
+    ),
+    end_year = coalesce(end_year, start_year),
+    # Generate start and end dates
+    start_date = case_when(
+      str_detect(time_period, regex("^Summer", ignore_case = TRUE)) ~ 
+        ymd(paste0(start_year, "-06-01")),
+      str_detect(time_period, regex("^Winter", ignore_case = TRUE)) ~ 
+        ymd(paste0(start_year, "-12-01")),
+      TRUE ~ ymd(paste0(start_year, "-01-01"))
+    ),
+    end_date = case_when(
+      str_detect(time_period, regex("^Summer", ignore_case = TRUE)) ~ 
+        ymd(paste0(start_year, "-08-31")),
+      str_detect(time_period, regex("^Winter", ignore_case = TRUE)) ~ 
+        ymd(paste0(end_year, "-02-28")),
+      TRUE ~ ymd(paste0(end_year, "-12-31"))
+    ),
+    
+    # Calculate duration in days
+    duration_days = as.numeric(end_date - start_date)
+  ) |> 
+  # Drop the original time_period and other helper columns
+  select(-time_period, -start_year, -end_year) |> 
+  arrange(start_date)
+names(air)
+#reorder 
+air <- air |> 
+  relocate(data_value, .after = geo_place_name)
+
+write_csv(air, "data/air_cleaned.csv")
+
+glimpse(air)
+```
+
+Data cleaning code for child_poverty, unemployment, neighborhood_poverty, health_insurance datasets:
+
+``` r
+#| eval: false
+#| echo: true
+
+library(readr)
+library(dplyr)
+library(stringr)
+library(tidyr)
+
+# 2) read data
+child_poverty <- read_csv(
+  "data/NYC EH Data Portal - Child poverty (under age 5) (full table).csv", 
+  show_col_types = FALSE
+)
+
+# 3) check structure and data type
+glimpse(child_poverty)
+names(child_poverty)
+
+unemployment <- read_csv(
+  "data/NYC EH Data Portal - Unemployment (full table).csv", 
+  show_col_types = FALSE
+)
+
+glimpse(unemployment)
+names(unemployment)
+
+neighborhood_poverty <- read_csv(
+  "data/NYC EH Data Portal - Neighborhood poverty (full table).csv", 
+  show_col_types = FALSE
+)
+
+glimpse(neighborhood_poverty)
+names(neighborhood_poverty)
+
+health_insurance <- read_csv(
+  "data/NYC EH Data Portal - Health insurance (adults) (full table).csv", 
+  show_col_types = FALSE
+)
+
+glimpse(health_insurance)
+names(health_insurance)
+
+library(tidyverse)
+library(readr)
+library(stringr)
+
+# 1) helpers
+std_names <- function(df) {
+  df %>%
+    rename_with(~ str_to_lower(.)) %>%
+    rename_with(~ str_replace_all(., "[^a-z0-9]+", "_")) %>%
+    rename_with(~ str_replace_all(., "_+", "_")) %>% # collapse multiple underscores
+    rename_with(~ str_replace_all(., "^_|_$", "")) # trim leading/trailing underscore
+}
+
+normalize_year <- function(tp) {
+  tp_chr <- as.character(tp)
+  ifelse(
+    str_detect(tp_chr, "-"),
+    {
+      end_part <- str_extract(tp_chr, "(?<=-)[0-9]+")
+      as.integer(end_part) + ifelse(nchar(end_part) == 2, 2000, 0)
+    },
+    suppressWarnings(as.integer(tp_chr))
+  )
+}
+
+extract_percent_numeric <- function(x) {
+  if (is.numeric(x)) {
+    return(x)
+  }
+  as.numeric(str_extract(as.character(x), "^[0-9]+\\.?[0-9]*"))
+}
+
+parse_thousands <- function(x) {
+  if (is.numeric(x)) {
+    return(x)
+  }
+  readr::parse_number(as.character(x))
+}
+
+# 2) read raw
+child_raw <- read_csv(
+  "data/NYC EH Data Portal - Child poverty (under age 5) (full table).csv", 
+  show_col_types = FALSE
+)
+
+# 3) standardize names & inspect
+child_std <- std_names(child_raw)
+print(names(child_std))
+
+# 4) dynamic column lookup (regex-based)
+nm <- names(child_std)
+
+tp_col <- nm[str_which(nm, "^timeperiod$|^time_period$")]
+gt_col <- nm[str_which(nm, "^geotype$|^geo_type$")]
+gid_col <- nm[str_which(nm, "^geoid$|^geo_id$")]
+geo_col <- nm[str_which(nm, "^geography$|^region_name$")]
+pct_col <- nm[str_which(nm, "^percent$|^value$|^indicator_value$")]
+num_col <- nm[str_which(nm, "^number$|^count$")]
+
+# If a column is not found, display a clear message.
+stopifnot(length(tp_col) == 1)
+stopifnot(length(gt_col) == 1)
+stopifnot(length(gid_col) == 1)
+stopifnot(length(geo_col) == 1)
+stopifnot(length(pct_col) >= 1)
+if (length(num_col) == 0) {
+  num_col <- NA_character_
+}
+
+# 5) build cleaned table using discovered columns
+child_poverty <- child_std %>%
+  mutate(
+    year = normalize_year(.data[[tp_col]]),
+    geo_type = .data[[gt_col]],
+    geo_id = .data[[gid_col]],
+    geography = .data[[geo_col]],
+    percent_num = extract_percent_numeric(.data[[pct_col[1]]]),
+    number_num = if (!is.na(num_col)) {
+      parse_thousands(.data[[num_col]])
+    } else {
+      NA_real_
+    }
+  ) %>%
+  select(year, geo_type, geo_id, geography, percent_num, number_num) %>%
+  rename(
+    child_poverty_under5_pct = percent_num,
+    child_poverty_under5_num = number_num
+  )
+
+glimpse(child_poverty)
+
+child_poverty <- read_csv(
+  "data/NYC EH Data Portal - Child poverty (under age 5) (full table).csv", 
+  show_col_types = FALSE
+) %>%
+  std_names() %>%
+  mutate(
+    year = normalize_year(timeperiod),
+    geo_type = geotype,
+    geo_id = geoid,
+    geography = geography,
+    percent_num = extract_percent_numeric(percent),
+    number_num = parse_thousands(number)
+  ) %>%
+  select(year, geo_type, geo_id, geography, percent_num, number_num) %>%
+  rename(
+    child_poverty_under5_pct = percent_num,
+    child_poverty_under5_num = number_num
+  )
+
+unemployment <- read_csv(
+  "data/NYC EH Data Portal - Unemployment (full table).csv", 
+  show_col_types = FALSE
+) %>%
+  std_names() %>%
+  mutate(
+    year = normalize_year(timeperiod),
+    geo_type = geotype,
+    geo_id = geoid,
+    geography = geography,
+    percent_num = extract_percent_numeric(percent),
+    number_num = parse_thousands(number)
+  ) %>%
+  select(year, geo_type, geo_id, geography, percent_num, number_num) %>%
+  rename(unemployment_pct = percent_num, unemployment_num = number_num)
+
+neighborhood_poverty <- read_csv(
+  "data/NYC EH Data Portal - Neighborhood poverty (full table).csv", 
+  show_col_types = FALSE
+) %>%
+  std_names() %>%
+  mutate(
+    year = normalize_year(timeperiod),
+    geo_type = geotype,
+    geo_id = geoid,
+    geography = geography,
+    percent_num = extract_percent_numeric(percent),
+    number_num = parse_thousands(number)
+  ) %>%
+  select(year, geo_type, geo_id, geography, percent_num, number_num) %>%
+  rename(
+    neighborhood_poverty_pct = percent_num,
+    neighborhood_poverty_num = number_num
+  )
+
+health_insurance <- read_csv(
+  "data/NYC EH Data Portal - Health insurance (adults) (full table).csv", 
+  show_col_types = FALSE
+) %>%
+  std_names() %>%
+  mutate(
+    year = normalize_year(timeperiod),
+    geo_type = geotype,
+    geo_id = geoid,
+    geography = geography,
+    percent_num = extract_percent_numeric(percent),
+    number_num = parse_thousands(number)
+  ) %>%
+  select(year, geo_type, geo_id, geography, percent_num, number_num) %>%
+  rename(health_insurance_pct = percent_num, health_insurance_num = number_num)
+```

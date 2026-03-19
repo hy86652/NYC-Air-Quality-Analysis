@@ -1,0 +1,168 @@
+---
+title: "NYC Air Quality Analysis"  
+subtitle: "INFO 5125 Team mile-bire Final Report"
+format: pdf            
+execute: 
+  echo: false         
+  warning: false        
+  message: false        
+---
+
+# APP link:
+
+<https://019ab6aa-10ac-ce1f-12dc-2205acb314fd.share.connect.posit.cloud/>
+
+# Introduction
+
+Air pollution remains one of New York City’s most persistent environmental and public-health challenges. Although the city has experienced substantial improvements in air quality over the past decade, these benefits have not been evenly distributed across pollutants or neighborhoods. Understanding how air quality has changed over time, where pollution remains concentrated, and how environmental burdens correlate with socioeconomic conditions is essential for informing future equitable policy-decision-making.
+
+This project investigates three central questions:
+
+1.  **Temporal dynamics:** How have pollutants such as PM2.5, NO₂, and O₃ levels changed over the past decade, and what long-term patterns emerge?
+
+2.  **Spatial disparities:** Which NYC neighborhoods consistently experience higher pollution levels?
+
+3.  **Socioeconomic relationships:** How do pollution burdens correlate with indicators such as poverty and health-insurance coverage?
+
+    We asked these question to ourselves because air quality is not a single-dimensional issue, and instead it also reflects the interaction of other factors such as environmental conditions, urban infrastructure, socioeconomic inequality, and public-health outcomes. By framing our analysis around these three dimensions, we want to capture this complexity and provide a more holistic foundation for equitable, data-driven problem-solving.
+
+# Justification of approach
+
+### Description of the Product
+
+Our team developed an interactive **NYC Air Quality Analysis Shiny Application** that integrates air pollution, socioeconomic, and health data into a single, user-friendly platform. The application includes four main components. The **Overview** tab provides long-term temporal trends for PM2.5, NO₂, and O₃, along with the top ten neighborhoods with the highest pollution burdens with the assistance of an interactive NYC mapallows users to visually compare pollutant concentrations across differnet neighborhoods or in the city overall. The **Neighborhood Analysis** tab allows users to select any specific neighborhood (e.g., Bay Ridge & Dyker Heights) within NYC and explore pollutant-specific(PM2.5, O3, NO2) trends of that over time. The **Health Impact** tab visualizes public-health outcomes such as asthma emergency department visits attributed to PM2.5 of different neighbors within the city and highlights neighborhoods with the greatest health burdens. Finally, the **Data Explorer** tab provides interactive tables and downloadable datasets for further analysis. Through these components, the app transforms complex environmental and health datasets into accessible, visually intuitive insights.
+
+### Intended Audience
+
+The Shiny app is designed for a wide but well-defined group of users. **Public health officials** can use the app to monitor environmental exposures and identify communities at elevated health risk. **Policy makers and urban planners** can leverage the geographic and demographic breakdowns to support targeted interventions in high-burden neighborhoods. **Environmental justice advocates** can examine disparities across communities, including those historically affected by industrial zoning, congested traffic corridors, or inadequate healthcare access. **Researchers, students, and educators** benefit from an interactive tool that makes large-scale environmental data easy to explore. Finally, **NYC residents** gain a clear view of air quality trends in their own neighborhoods, empowering them with actionable, place-based information.
+
+### How the Product Meets User Needs
+
+The Shiny app meets user needs by providing transparent, data-driven, and accessible insights. Users can explore both long-term and seasonal pollutant trends, enabling evidence-based decision-making grounded in reliable environmental data. Neighborhood-specific visualizations help identify local disparities, which is essential for policy development and community advocacy. By integrating pollution data with socioeconomic indicators and health outcomes, the app reveals patterns that are not visible from pollutant measurements alone, such as the connection between elevated PM2.5 and higher asthma emergency visits in neighborhoods like East Harlem or the South Bronx. The interface is designed with intuitive controls, clear labels, and dynamic filtering, making the tool easily usable for both technical and non-technical audiences. Finally, the Data Explorer provides raw and cleaned datasets for users who wish to perform deeper analyses, extending the app’s utility beyond visualization.
+
+### Why a Shiny App Was the Right Approach
+
+A Shiny application is particularly well suited for this project because it allows users to interact with the data in real time, rather than relying on static charts or tables. Shiny makes it possible to dynamically filter by pollutant, neighborhood, or health indicator, instantly updating all visual outputs based on user input. This interactivity enhances engagement and allows users to pursue their own questions without needing programming skills. Compared to a traditional written report, the app provides a richer and more flexible experience, enabling users to connect air quality, environmental justice, and public health patterns holistically. It serves not only as an analytical tool but also as an educational and decision-support resource.
+
+# Data description
+
+### Description of the Product
+
+Our team developed an interactive **NYC Air Quality Analysis Shiny Application** that integrates air pollution, socioeconomic, and health data into a single, user-friendly platform. The application now includes five main tabs: About, Overview, Neighborhood Analysis, Health Impact, and Data Explorer. **The About tab** provides essential background information to help users quickly understand the app, including a project overview, instructions on how to use the dashboard, a summary of key findings, a data dictionary, methodology, and data sources. The **Overview** **tab** presents long-term temporal trends for PM2.5, NO₂, and O₃, highlights the top ten neighborhoods with the highest pollution burdens, and incorporates a geography distribution map that offers readers an intuitive spatial understanding of air quality disparities across NYC. **The Neighborhood Analysis tab** allows users to select any neighborhood and explore pollutant-specific trends over time, supported by real-time summary indicators. **The Health Impact tab** visualizes public-health outcomes such as asthma emergency department visits attributed to PM2.5 and highlights neighborhoods with the greatest health burdens. Finally, **the Data Explorer tab** provides interactive tables and downloadable datasets for further analysis. Through these components, the app transforms complex environmental and health datasets into accessible, visually intuitive insights, while the addition of the About tab and the geography distribution map further enhances usability, transparency, and engagement, making the application a richer tool for public health officials, policymakers, advocates, researchers, and residents alike.
+
+### Intended Audience
+
+The Shiny app is designed for a wide but well-defined group of users. **Public health officials** can use the app to monitor environmental exposures and identify communities at elevated health risk. **Policy makers and urban planners** can leverage the geographic and demographic breakdowns to support targeted interventions in high-burden neighborhoods. **Environmental justice advocates** can examine disparities across communities, including those historically affected by industrial zoning, congested traffic corridors, or inadequate healthcare access. **Researchers, students, and educators** benefit from an interactive tool that makes large-scale environmental data easy to explore. Finally, **NYC residents** gain a clear view of air quality trends in their own neighborhoods, empowering them with actionable, place-based information.
+
+### How the Product Meets User Needs
+
+The Shiny app meets user needs by providing transparent, data-driven, and accessible insights. Users can explore both long-term and seasonal pollutant trends, enabling evidence-based decision-making grounded in reliable environmental data. Neighborhood-specific visualizations help identify local disparities, which is essential for policy development and community advocacy. By integrating pollution data with socioeconomic indicators and health outcomes, the app reveals patterns that are not visible from pollutant measurements alone, such as the connection between elevated PM2.5 and higher asthma emergency visits in neighborhoods like East Harlem or the South Bronx. The interface is designed with intuitive controls, clear labels, and dynamic filtering, making the tool easily usable for both technical and non-technical audiences. Finally, the Data Explorer provides raw and cleaned datasets for users who wish to perform deeper analyses, extending the app’s utility beyond visualization.
+
+### Why a Shiny App Was the Right Approach
+
+A Shiny application is particularly well suited for this project because it allows users to interact with the data in real time, rather than relying on static charts or tables. Shiny makes it possible to dynamically filter by pollutant, neighborhood, or health indicator, instantly updating all visual outputs based on user input. This interactivity enhances engagement and allows users to pursue their own specific questions without needing programming skills. Compared to a traditional written report, the app provides a richer and more flexible experience, enabling users to connect air quality, environmental justice, and public health patterns holistically. It serves not only as an analytical tool but also as an educational and decision-support resource.
+
+# Data Description
+
+### Air Quality Dataset
+
+The air-quality dataset includes annual and seasonal measurements of PM2.5, NO₂, O₃, and related health indicators across multiple NYC geographies.
+
+### Observations (Rows)
+
+Each row represents a single recorded measurement for a pollutant or health indicator in a specific region over a defined time interval.
+
+### Attributes (Columns)
+
+| Column Name | Type | Description |
+|------------------------|------------------------|------------------------|
+| indicator_id | dbl | Unique ID corresponding to the specific environmental or health indicator (e.g., PM2.5 concentration, asthma hospitalizations due to ozone). |
+| name | chr | Name of the indicator measured (e.g., `"fine_particles_(pm_2.5)"`, `"nitrogen_dioxide_(no2)"`, `"ozone_(o3)"`, `"asthma_hospitalizations_due_to_ozone"`). |
+| name_type | chr | Broad category for the indicator, such as `"air_pollution"`, `"symptoms"`, or `"mobility"`. |
+| measure | chr | Description of what the numeric value represents (e.g., `"annual_average_concentration"`, `"estimated_annual_rate_(under_age_18)"`). |
+| measure_info | chr | Additional metadata describing methods or units (e.g., `"µg/m3"`, `"per_100,000_children"`). |
+| geo_type_name | chr | Geographic classification (e.g., `"uhf42"`, `"borough"`, `"citywide"`). |
+| geo_join_id | dbl | Numeric geographic identifier used for merging/grouping. |
+| geo_place_name | chr | Human-readable geographic names (e.g., `"manhattan"`, `"stapleton_st._george"`, `"coney_island_sheepshead_bay"`). |
+| data_value | dbl | Numeric measurement for the indicator; for pollutants, this is the concentration value. |
+| start_date | date | Beginning date of the measurement period. |
+| end_date | date | Ending date of the measurement period. |
+| duration_days | dbl | Number of days covered by the measurement interval (typically \~365 for annual metrics) |
+
+### Other datasets (socioeconomic datasets)
+
+In addition to the air-quality dataset, we incorporated four related socioeconomic indicators sourced from the NYC Environmental Health Data Portal. These datasets, such as **child poverty, neighborhood poverty, unemployment, and adult health-insurance** **coverage** share a common structure: The observations represent geographic units (rows) with attributes such as **TimePeriod**, **GeoType**, **GeoID**, **Geography**, **Number**, and **Percent**, with the **Number** and **Percent** fields often encoded using formatted strings or confidence intervals. In these socioeconomic datasets, the **Number** column reports the estimated count of individuals affected by the condition (e.g., number of children in poverty, unemployment rate, etc.), while the **Percent** column provides the corresponding percentage of the local population. Together, these socioeconomic measures provide essential context for analyzing environmental inequalities across neighborhoods that can be later be linked to pollution patterns and health outcomes
+
+### Why the Datasets Were Created
+
+The air-quality dataset is produced by the **NYC Department of Health and Mental Hygiene (DOHMH)** through its citywide air quality surveillance program, published on the NYC Open Data platform. Its purpose is to monitor pollutant concentrations across New York City, track long-term environmental trends, and support public-health and environmental-policy evaluation.
+
+The four socioeconomic datasets, such as child poverty, neighborhood poverty, unemployment, and adult health-insurance coverage, were created by the **NYC Environment & Health Data Portal**, a DOHMH initiative designed to centralize health-related indicators. These datasets are intended to provide **neighborhood-level population characteristics**, helping the public and policymakers understand social and economic conditions that influence health. Their purpose is to support equity-focused planning and highlight disparities.
+
+### Who Funded the Creation of the Dataset
+
+These datasets are likely funded through a combination of NYC municipal government resources, the NYC Open Data initiative, the CDC’s Environmental Public Health Tracking Network, federal EPA monitoring programs, and the U.S. Census Bureau (which administers the American Community Survey used to generate socioeconomic indicators). Because the data supports public-health surveillance and policy planning, it is maintained and released with public funds.
+
+### What Processes Influenced What Data Was Observed and Recorded
+
+Several structural and methodological factors shaped the data available in the datasets. Air-quality measurements depend on the placement of fixed monitoring stations, which offer broad geographic coverage but may under-represent hyperlocal hotspots near highways, industrial zones, or bus depots. Pollutant concentrations are typically aggregated at large administrative levels such as citywide, boroughs, or UHF regions, which enables standardized reporting but can mask within-neighborhood variation.
+
+Socioeconomic indicators, including child poverty, neighborhood_poverty, unemployment, and health insurance coverage are derived from the American Community Survey (ACS), a sample-based survey subject to sampling error, nonresponse, and multi-year smoothing. These indicators reflect broader structural conditions and may not fully capture rapidly changing neighborhood dynamics. Health outcome such as asthma emergency department visits, comes from administrative hospital records and thus reflects not only environmental exposures but also access to care, insurance coverage, reporting practices, and patient behaviors.
+
+For a detailed description of the data preprocessing, please see the appendix.
+
+\
+**If People Are Involved, Were They Aware of the Data Collection?\
+**Air-pollution measurements come from environmental sensors and do not involve human subjects. And the health outcome data, such as asthma emergency department visits, is derived from de-identified hospital records released under DOHMH’s public health surveillance authority, meaning no individual can be identified. Socioeconomic datasets are likely originated from the American Community Survey, where respondents knowingly participate. However, no personally identifiable information is included in any dataset used in this project.
+
+# Design process
+
+### 1. Focusing the Scope: Selecting Meaningful and Policy-Relevant Data
+
+Our design process centered on deciding **which data mattered most to end users** and determining **how to present it in a way that supports clear, meaningful exploration**. Because the air-quality dataset contains dozens of indicators, our first major design decision was to narrow the focus to three pollutants (PM2.5, NO₂, and O₃, )since these are the most widely used and policy-relevant indicators for assessing urban air quality. We also chose to integrate child-poverty and health-outcome datasets because these provide essential context for understanding environmental inequities. 
+
+### 2. Structuring the App: From Citywide Patterns to specific Neighborhood-Level Insights 
+
+Once the relevant datasets were selected, we focused on shaping the **structure of the Shiny app** around what users would need to see first versus what they might explore later because we don't want to overwhelm the users with too many information at once especially when when dealing with complex data such as multi-year pollutant measurements across multiple geographic levels:
+
+1\. **The overview** tab highlights temporal trends of the whole city across years and the top 10 most polluted neighborhoods to give users immediate, holistic insight into “what is happening across the city” . 
+
+2\. **The Neighborhood Analysis** tab focuses more on what was designed for deeper local exploration, allowing users to select any neighborhood and compare pollutants over time through clear, color-coded line charts. 
+
+3\. The **Health Impact** tab mirrors this structure by showing trends in asthma emergency visits and ranking neighborhoods by severity, helping users connect environmental conditions to real health outcomes. These choices ensure that each tab has a clear purpose and that the user moves from broad patterns to fine-grained insight. 
+
+### 3.Refining the Final Product: Improvements Based on Peer and Instructor Feedback
+
+After Peer Review and Presentation, we have some great feedback from our peers and also from our instructor. We therefore made a lot of updates around：
+
+#### Visual & Aesthetic Improvements
+
+-   **Standardized the visual system** by unifying all fonts (e.g., Nunito) and normalizing text color, icon style, and spacing across tabs to create a consistent visual identity.
+
+-   **Refined the color palette** by replacing default Shiny styles with a custom dark theme and google font, ensuring higher contrast between backgrounds and colorful graphs and maps, plot elements, and pollutant value boxes for better readability.
+
+-   **Improved value-box styling** by building custom wrapper cards (colored PM₂.₅ / NO₂ / O₃ panels) that visually separate pollutant types.
+
+-   **Enhanced information hierarchy** through deliberate variations in font size and weight (tab titles, section titles, labels, tooltips). 
+
+-   **Improved layout** within each tab (clear separation of map, trend, and ranking sections) to reduce cognitive load and make the dashboard feel more structured.
+
+#### Interaction & Exploration Enhancements
+
+-   **Added an interactive map** in the Overview tab that updates dynamically based on pollutant and geography type selections, allowing users to visually compare overall pollutants concentration trends between different NYC neighborhoods. The map shows neighborhood name and pollutant concentration level in corresponding pop ups while hovering.  
+
+-   **Integrated an interactive neighborhood map** in the Neighborhood tab that highlights the pollutant trends in the specific selected neighborhood using an sf-polygon overlay. Users are allowed to select the neighborhood from both side bars or directly click on the neighborhood on the map. Highlighting the neighborhood polygon reduces confusion during the selecting process, especially when neighborhood names are similar.
+
+#### Information Improvement 
+
+-   **Added pollutant standards (NAAQS) to charts** using dynamic reference lines and labels, helping users interpret whether observed values are above or below regulatory thresholds. 
+
+-   **Redesigned the pollutant value boxes** on neighborhood page to display the latest pollutant readings alongside standard comparisons (1-year PM₂.₅, NO₂, 8-hour O₃). In addition, whe a neighborhood has pollutant exceeding the standard, the box turns red from green, giving users immediate, more informative feedbacks.
+
+# Limitations
+
+Overall, we think that our analysis and Shiny application are limited by the structure and quality of the available data. Because air-quality and socioeconomic indicators are reported at large geographic units such as UHF regions, which might mask fine-grained variation and may under-represent local hotspots near highways or industrial areas. Many indicators are only available as annual or multi-year aggregates, which might prevent us from analyzing short-term pollution patterns in rapidly changing neighborhood conditions(for example). Harmonizing (cleaning and standardizing) datasets with different temporal and geographic definitions also required simplifications that may reduce precision of information. From a design standpoint, we prioritized clarity over complexity, which meant excluding certain indicators and using simple visualizations rather than more advanced spatial or statistical models. Additionally, there are many socioeconomic determinants, such as income inequality, housing quality, land-use patterns, and access to healthcare that interact with pollution trends across the city but were beyond the scope of our current dataset. If we were to improve the product, we would incorporate higher-resolution pollution surfaces, more granular geographies, interactive maps to better capture environmental and socioeconomic inequalities. These limitations are not only technical but have meaningful implications for interpretation and real-world impact. For example, aggregated geographies can obscure some hidden pollution burdens faced by specific vulnerable groups such as residents near highways, public housing developments, or industrial zones, which could potentially lead to underestimation of environmental injustice in our results. If interpreted without caution, the simplified visualizations could unintentionally reinforce misleading narratives about which communities experience the greatest risks.
+
+# Acknowledgments
+
+We acknowledge the **NYC Environmental Health Data Portal** and **NYC Open Data** platforms for providing the air-quality and socioeconomic datasets used in this project. The Environmental Health Data Portal supplied detailed socioeconomic indicators(child poverty, neighborhood poverty, unemployment, and health-insurance coverage) while NYC Open Data provided the air-quality measurements collected through DOHMH’s citywide monitoring program.

@@ -1,0 +1,129 @@
+---
+title: "Life Expectancy and Health Factors in New York State"
+subtitle: "Proposal"
+---
+
+```{r}
+#| label: load-pkgs
+#| message: false
+install.packages(c("readxl", "tidyverse", "purrr", "dplyr", "skimr"))
+library(tidyverse)
+library(skimr)
+```
+
+# Data 1
+
+## Problem or question
+
+-   How do demographic and behavioral health factors influence life expectancy across New York State counties?
+-   Why this topic is important: Life expectancy reflects the combined impact of social, economic, and behavioral factors. Identifying key influences helps target health policies and resources effectively.
+-   We plan to use quantitative variables such as life expectancy, smoking rate, obesity rate, median income, and healthcare access; and categorical variables such as county and urban/rural classification.
+-   Major deliverable(s): A report with correlation plots and regression models showing relationships between health behaviors and life expectancy.
+
+## Introduction and data
+
+If you are using a dataset:
+
+-   source: https://www.countyhealthrankings.org/health-data/methodology-and-sources/data-documentation
+
+-   CHR&R compiles annual data from national public health and demographic sources such as the CDC, the U.S. Census Bureau, and the Behavioral Risk Factor Surveillance System (BRFSS). The dataset chr_trends_csv_2025.csv provides national trend data from 2008–2025, including key health outcomes and determinants for each U.S. county.
+
+-   Each observation represents a county–year–measure record containing health indicators such as life expectancy, smoking rate, obesity rate, and healthcare access in New York State.
+
+## Glimpse of data
+
+```{r}
+#| label: load-data-1
+
+# add code here
+health_data <- read_csv("data/Data1/chr_trends_csv_2025.csv")
+
+ny_health <- health_data |>
+  filter(state == "NY")
+
+skim(ny_health)
+```
+
+# Data 2
+
+## Problem or question
+
+-   How do resources, teaching quality, and socioeconomic factors shape student educational outcomes in New York State?
+
+-   Why this topic is important:
+
+    Education has always been seen as a cornerstone of personal and societal development. However, education systems are reflected by broader and more complex social structures. In New York State, where communities range from dense urban centers to under-resourced rural districts, educational outcomes are shaped by many complex interactions between many factors like economic conditions, institutional capacity, and student demographics. Therefore, studying about how the complex societal factors shape student educational outcome using data is vital.
+
+-   We plan to use quantitative variables on student performance (ex: graduation, absenteeism, test scores); economic indicators (ex: expenditures per pupil and need-to-resource capacity); and institutional factors (ex: teacher experience and certification rates), and categorical demographic variables (e.g., race, income, disability status, and school type).
+
+-   Major deliverable(s): An analysis report with interactive graphs.
+
+## Introduction and data
+
+If you are using a dataset:
+
+-   source: https://data.nysed.gov/downloads.php (Data name: [Report Card Database](https://data.nysed.gov/files/essa/23-24/SRC2024.zip) (337.74 megabytes))
+
+-   NYSED collects data from NY state local education agencies.
+
+-   This is a collection of multiple datasets, each with a specific theme like (Graduation Rate, absent rate,etc). Depending on the dataset, each observation typically represents a school or district and contains measures related to student outcomes, demographic composition, or institutional characteristics, etc.
+
+## Glimpse of data
+
+```{r}
+library(readxl)
+library(purrr)
+library(dplyr)
+library(tibble)
+library(skimr)
+
+files <- list.files("data/SCR24", pattern = "\\.xlsx$", full.names = TRUE)
+
+file_table <- tibble(dataset_name = basename(files))
+file_table
+
+#  Read only the first four Excel files (to save loading time)
+sample_files <- files[1:4]
+
+data_list <- lapply(sample_files, function(x) {
+  suppressWarnings(read_excel(x, guess_max = 10000))
+})
+
+names(data_list) <- basename(sample_files)
+
+
+skim_summaries <- map(data_list, skim)
+skim_summaries
+
+```
+
+# Data 3
+
+## Problem or question
+
+-   How has air quality in New York City changed over time and across regions? What factors influence air pollution levels?
+-   Air quality is directly related to residents' health and urban sustainable development.
+-   Numerical type (pollutant concentration), classification type (administrative region), time series (date).
+-   An analysis report including trend graphs, spatial distribution maps, and forecast models.
+
+## Introduction and data
+
+If you are using a dataset:
+
+-   NYC Open Data – Air Quality Dataset\[<https://data.cityofnewyork.us/Environment/Air-Quality/c3uy-2p5r/about_data>\]
+
+-   Collected long-term by the municipal government's environmental monitoring station.
+
+-   Each record contains the monitoring point, time, pollutant concentration, GEO ID and AQI(Data Value)
+
+## Glimpse of data
+
+```{r}
+library(tidyverse)
+bird_data <- read_csv("data/Air_Quality_20251009.csv")
+
+glimpse(bird_data)
+
+head(bird_data)
+names(bird_data)
+```

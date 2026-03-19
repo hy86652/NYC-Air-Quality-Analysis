@@ -1,0 +1,487 @@
+## Question 1
+
+**Temporal** **dynamics**: How do concentrations of major pollutants (PM2.5, NO₂, O₃) vary across seasons and years, and what long‑term trends can be identified?
+
+```{r}
+# Load Package
+library(tidyverse)
+library(lubridate)
+
+# Read the cleaned data
+air <- read_csv("data/air_cleaned.csv")
+
+# filter three main pollutant
+pollutants <- c(
+  "fine_particles_(pm_2.5)",
+  "nitrogen_dioxide_(no2)",
+  "ozone_(o3)"
+)
+air_pollution <- air %>%
+  filter(name %in% pollutants)
+
+# 1. calculate the average through year
+annual_trends <- air_pollution %>%
+  mutate(year = year(start_date)) %>%
+  group_by(name, year) %>%
+  summarise(mean_value = mean(data_value, na.rm = TRUE), .groups = "drop")
+
+# visulization: trend in years
+ggplot(annual_trends, aes(x = year, y = mean_value, color = name)) +
+  geom_line(size = 1.2) +
+  geom_point() +
+  labs(
+    title = "Annual Trends of Major Pollutants in NYC",
+    x = "Year",
+    y = "Mean Concentration"
+  ) +
+  theme_minimal()
+
+# 2. calculate the average through seasons
+air_pollution <- air_pollution %>%
+  mutate(
+    season = case_when(
+      month(start_date) %in% c(12, 1, 2) ~ "Winter",
+      month(start_date) %in% c(3, 4, 5) ~ "Spring",
+      month(start_date) %in% c(6, 7, 8) ~ "Summer",
+      month(start_date) %in% c(9, 10, 11) ~ "Fall"
+    )
+  )
+
+seasonal_trends <- air_pollution %>%
+  group_by(name, season) %>%
+  summarise(mean_value = mean(data_value, na.rm = TRUE), .groups = "drop")
+
+# visulization through seasons
+ggplot(seasonal_trends, aes(x = season, y = mean_value, fill = name)) +
+  geom_col(position = "dodge") +
+  labs(
+    title = "Seasonal Patterns of Major Pollutants in NYC",
+    x = "Season",
+    y = "Mean Concentration"
+  ) +
+  theme_minimal()
+
+# 3a. Time series decomposition (taking PM2.5 as an example)
+pm25_ts <- air_pollution %>%
+  filter(name == "fine_particles_(pm_2.5)") %>%
+  arrange(start_date) %>%
+  group_by(start_date) %>%
+  summarise(mean_value = mean(data_value, na.rm = TRUE))
+
+pm25_ts <- ts(pm25_ts$mean_value, frequency = 12)
+decomp <- stl(pm25_ts, s.window = "periodic")
+plot(decomp)
+
+
+# 3b. Time series decomposition for NO2
+no2_ts <- air_pollution %>%
+  filter(name == "nitrogen_dioxide_(no2)") %>%
+  arrange(start_date) %>%
+  group_by(start_date) %>%
+  summarise(mean_value = mean(data_value, na.rm = TRUE), .groups = "drop")
+
+
+no2_ts <- ts(no2_ts$mean_value, frequency = 12)
+
+no2_decomp <- stl(no2_ts, s.window = "periodic")
+plot(no2_decomp)
+
+
+# 3c. Time series decomposition for O3
+o3_ts <- air_pollution %>%
+  filter(name == "ozone_(o3)") %>%
+  arrange(start_date) %>%
+  group_by(start_date) %>%
+  summarise(mean_value = mean(data_value, na.rm = TRUE), .groups = "drop")
+
+o3_ts <- ts(o3_ts$mean_value, frequency = 2)
+
+o3_decomp <- stl(o3_ts, s.window = "periodic")
+plot(o3_decomp)
+
+```
+
+The three main air pollutants in New York City (PM2.5, NO₂, and O₃) have exhibited significant temporal variations over the past decade. Annual trend charts show that the average concentrations of PM2.5 and NO₂ have been declining continuously since 2008, reflecting the effectiveness of policies such as emission control, traffic regulations, and energy structure adjustments. In contrast, O₃ concentrations have fluctuated and even increased in recent years, suggesting that it is more significantly influenced by meteorological conditions and precursor substances, making its control more challenging.
+
+Seasonal analysis further reveals the cyclical changes in pollutants. PM2.5 and NO₂ concentrations are highest in winter, possibly related to heating emissions and atmospheric stability; O₃ concentrations are highest in summer, consistent with its formation mechanism as a photochemical pollutant. These seasonal patterns are of significant reference value for developing seasonal control strategies.
+
+Time series decomposition results clearly separate the long-term trends, seasonal fluctuations, and random disturbances of pollutants. The trend components of PM2.5 and NO₂ showed a downward trend, while the seasonal components remained stable with relatively small residual fluctuations. In contrast, the trend component of O₃ showed an upward trend with larger residual fluctuations, suggesting that it is more strongly influenced by non-structural factors.
+
+In summary, air quality in New York City has generally continued to improve, but the effectiveness of pollution control varies across different pollutants, exhibiting significant seasonal characteristics. This suggests that future policies need to consider both pollutant characteristics and seasonal patterns to develop more targeted intervention measures.
+
+## Question 2
+
+**Spatial disparities**: Which neighborhoods or boroughs experience consistently higher pollution levels, and how do these disparities correlate with socioeconomic and demographic indicators?
+
+Load new data in
+
+```{r}
+library(readr)
+library(dplyr)
+library(stringr)
+library(tidyr)
+
+# 2) read data
+child_poverty <- read_csv(
+  "data/NYC EH Data Portal - Child poverty (under age 5) (full table).csv",
+  show_col_types = FALSE
+)
+
+# 3) check structure and data type
+glimpse(child_poverty)
+names(child_poverty)
+
+unemployment <- read_csv(
+  "data/NYC EH Data Portal - Unemployment (full table).csv",
+  show_col_types = FALSE
+)
+
+glimpse(unemployment)
+names(unemployment)
+
+neighborhood_poverty <- read_csv(
+  "data/NYC EH Data Portal - Neighborhood poverty (full table).csv",
+  show_col_types = FALSE
+)
+
+glimpse(neighborhood_poverty)
+names(neighborhood_poverty)
+
+health_insurance <- read_csv(
+  "data/NYC EH Data Portal - Health insurance (adults) (full table).csv",
+  show_col_types = FALSE
+)
+
+glimpse(health_insurance)
+names(health_insurance)
+
+```
+
+Define Functions
+
+```{r}
+library(tidyverse)
+library(readr)
+library(stringr)
+
+# 1) helpers
+std_names <- function(df) {
+  df %>%
+    rename_with(~ str_to_lower(.)) %>%
+    rename_with(~ str_replace_all(., "[^a-z0-9]+", "_")) %>%
+    rename_with(~ str_replace_all(., "_+", "_")) %>% # collapse multiple underscores
+    rename_with(~ str_replace_all(., "^_|_$", "")) # trim leading/trailing underscore
+}
+
+normalize_year <- function(tp) {
+  tp_chr <- as.character(tp)
+  ifelse(
+    str_detect(tp_chr, "-"),
+    {
+      end_part <- str_extract(tp_chr, "(?<=-)[0-9]+")
+      as.integer(end_part) + ifelse(nchar(end_part) == 2, 2000, 0)
+    },
+    suppressWarnings(as.integer(tp_chr))
+  )
+}
+
+extract_percent_numeric <- function(x) {
+  if (is.numeric(x)) {
+    return(x)
+  }
+  as.numeric(str_extract(as.character(x), "^[0-9]+\\.?[0-9]*"))
+}
+
+parse_thousands <- function(x) {
+  if (is.numeric(x)) {
+    return(x)
+  }
+  readr::parse_number(as.character(x))
+}
+
+# 2) read raw
+child_raw <- read_csv(
+  "data/NYC EH Data Portal - Child poverty (under age 5) (full table).csv",
+  show_col_types = FALSE
+)
+
+# 3) standardize names & inspect
+child_std <- std_names(child_raw)
+print(names(child_std))
+
+# 4) dynamic column lookup (regex-based)
+nm <- names(child_std)
+
+tp_col <- nm[str_which(nm, "^timeperiod$|^time_period$")]
+gt_col <- nm[str_which(nm, "^geotype$|^geo_type$")]
+gid_col <- nm[str_which(nm, "^geoid$|^geo_id$")]
+geo_col <- nm[str_which(nm, "^geography$|^region_name$")]
+pct_col <- nm[str_which(nm, "^percent$|^value$|^indicator_value$")]
+num_col <- nm[str_which(nm, "^number$|^count$")]
+
+# If a column is not found, display a clear message.
+stopifnot(length(tp_col) == 1)
+stopifnot(length(gt_col) == 1)
+stopifnot(length(gid_col) == 1)
+stopifnot(length(geo_col) == 1)
+stopifnot(length(pct_col) >= 1)
+if (length(num_col) == 0) {
+  num_col <- NA_character_
+}
+
+# 5) build cleaned table using discovered columns
+child_poverty <- child_std %>%
+  mutate(
+    year = normalize_year(.data[[tp_col]]),
+    geo_type = .data[[gt_col]],
+    geo_id = .data[[gid_col]],
+    geography = .data[[geo_col]],
+    percent_num = extract_percent_numeric(.data[[pct_col[1]]]),
+    number_num = if (!is.na(num_col)) {
+      parse_thousands(.data[[num_col]])
+    } else {
+      NA_real_
+    }
+  ) %>%
+  select(year, geo_type, geo_id, geography, percent_num, number_num) %>%
+  rename(
+    child_poverty_under5_pct = percent_num,
+    child_poverty_under5_num = number_num
+  )
+
+glimpse(child_poverty)
+
+```
+
+Clean data
+
+```{r}
+child_poverty <- read_csv(
+  "data/NYC EH Data Portal - Child poverty (under age 5) (full table).csv",
+  show_col_types = FALSE
+) %>%
+  std_names() %>%
+  mutate(
+    year = normalize_year(timeperiod),
+    geo_type = geotype,
+    geo_id = geoid,
+    geography = geography,
+    percent_num = extract_percent_numeric(percent),
+    number_num = parse_thousands(number)
+  ) %>%
+  select(year, geo_type, geo_id, geography, percent_num, number_num) %>%
+  rename(
+    child_poverty_under5_pct = percent_num,
+    child_poverty_under5_num = number_num
+  )
+
+unemployment <- read_csv(
+  "data/NYC EH Data Portal - Unemployment (full table).csv",
+  show_col_types = FALSE
+) %>%
+  std_names() %>%
+  mutate(
+    year = normalize_year(timeperiod),
+    geo_type = geotype,
+    geo_id = geoid,
+    geography = geography,
+    percent_num = extract_percent_numeric(percent),
+    number_num = parse_thousands(number)
+  ) %>%
+  select(year, geo_type, geo_id, geography, percent_num, number_num) %>%
+  rename(unemployment_pct = percent_num, unemployment_num = number_num)
+
+neighborhood_poverty <- read_csv(
+  "data/NYC EH Data Portal - Neighborhood poverty (full table).csv",
+  show_col_types = FALSE
+) %>%
+  std_names() %>%
+  mutate(
+    year = normalize_year(timeperiod),
+    geo_type = geotype,
+    geo_id = geoid,
+    geography = geography,
+    percent_num = extract_percent_numeric(percent),
+    number_num = parse_thousands(number)
+  ) %>%
+  select(year, geo_type, geo_id, geography, percent_num, number_num) %>%
+  rename(
+    neighborhood_poverty_pct = percent_num,
+    neighborhood_poverty_num = number_num
+  )
+
+health_insurance <- read_csv(
+  "data/NYC EH Data Portal - Health insurance (adults) (full table).csv",
+  show_col_types = FALSE
+) %>%
+  std_names() %>%
+  mutate(
+    year = normalize_year(timeperiod),
+    geo_type = geotype,
+    geo_id = geoid,
+    geography = geography,
+    percent_num = extract_percent_numeric(percent),
+    number_num = parse_thousands(number)
+  ) %>%
+  select(year, geo_type, geo_id, geography, percent_num, number_num) %>%
+  rename(health_insurance_pct = percent_num, health_insurance_num = number_num)
+```
+
+Merge Data and Anlysis
+
+```{r}
+library(tidyverse)
+
+# 1. UHF34 section for collecting air quality data
+air_uhf <- air %>%
+  filter(geo_type_name == "uhf34") %>%
+  mutate(geo_id = geo_join_id, geography = geo_place_name)
+
+# 2. Get health insurance data (latest year, 2022).
+latest_ins <- health_insurance %>%
+  filter(year == max(year, na.rm = TRUE)) %>%
+  select(geo_id, health_insurance_pct)
+
+# 3. Calculate the average pollution levels (PM2.5, NO2, O3) for each region.
+pollutants <- c(
+  "fine_particles_(pm_2.5)",
+  "nitrogen_dioxide_(no2)",
+  "ozone_(o3)"
+)
+
+spatial_means <- air_uhf %>%
+  filter(name %in% pollutants) %>%
+  group_by(geo_id, name) %>%
+  summarise(mean_pollution = mean(data_value, na.rm = TRUE), .groups = "drop")
+
+# 4. Merge health insurance data (using geo_id as the key)
+spatial_merged <- spatial_means %>%
+  left_join(latest_ins, by = "geo_id")
+
+# 5. Top 10 PM2.5 Polluted Areas
+top10_pm25 <- spatial_merged %>%
+  filter(name == "fine_particles_(pm_2.5)") %>%
+  arrange(desc(mean_pollution)) %>%
+  slice_head(n = 10)
+
+ggplot(
+  top10_pm25,
+  aes(x = reorder(as.factor(geo_id), mean_pollution), y = mean_pollution)
+) +
+  geom_col(fill = "firebrick") +
+  coord_flip() +
+  labs(
+    title = "Top 10 UHF34 Areas by PM2.5",
+    x = "UHF34 Area (geo_id)",
+    y = "Mean PM2.5"
+  ) +
+  theme_minimal()
+
+# 6. Correlation analysis (PM2.5 vs. health insurance coverage)
+pm25_corr <- spatial_merged %>%
+  filter(name == "fine_particles_(pm_2.5)") %>%
+  summarise(
+    cor_health_ins = cor(
+      mean_pollution,
+      health_insurance_pct,
+      use = "complete.obs"
+    )
+  )
+
+print(pm25_corr)
+
+# 7. Scatter plot: PM2.5 vs. Health Insurance Coverage
+ggplot(
+  spatial_merged %>% filter(name == "fine_particles_(pm_2.5)"),
+  aes(x = health_insurance_pct, y = mean_pollution)
+) +
+  geom_point(color = "steelblue", size = 3) +
+  geom_smooth(method = "lm", se = FALSE, color = "darkred") +
+  labs(
+    title = "PM2.5 vs Health Insurance Coverage (UHF34)",
+    x = "Health Insurance Coverage (%)",
+    y = "Mean PM2.5"
+  ) +
+  theme_minimal()
+
+```
+
+Air quality varies significantly across different areas of New York City. According to the PM2.5 average concentration ranking map, the UHF34 area with the highest pollution levels is concentrated in the Bronx, Northern Brooklyn, and parts of Queens. These areas also exhibit higher poverty rates and lower health insurance coverage in terms of socioeconomic indicators.
+
+Further analysis revealed a positive correlation between PM2.5 levels and health insurance coverage (Pearson correlation coefficient of 0.266), meaning that areas with lower health insurance coverage tend to have higher PM2.5 exposure. The scatter plot also clearly illustrates this trend; although the correlation is not strong, it is still statistically significant. Further in-depth analysis and proof are needed to definitively confirm this.
+
+These results indicate that air pollution is not only an environmental issue but is also closely related to socioeconomic inequality. Vulnerable communities face dual pressures in terms of pollution exposure and health protection, suggesting that future policies should strengthen public health support and environmental interventions in these areas while improving air quality, in order to achieve more equitable urban governance.
+
+Question 3
+
+```{r}
+library(ggplot2)
+library(dplyr)
+library(lubridate)
+
+temporal_means <- air %>%
+  filter(
+    geo_type_name == "citywide",
+    name %in%
+      c("fine_particles_(pm_2.5)", "nitrogen_dioxide_(no2)", "ozone_(o3)")
+  ) %>%
+  group_by(year = year(start_date), name) %>%
+  summarise(mean_pollution = mean(data_value, na.rm = TRUE), .groups = "drop")
+
+ggplot(temporal_means, aes(x = year, y = mean_pollution, color = name)) +
+  geom_line(size = 1.2) +
+  labs(
+    title = "NYC Air Quality Trends (2008–2022)",
+    x = "Year",
+    y = "Mean Concentration"
+  ) +
+  theme_minimal()
+
+# select areas to compare
+selected_areas <- c(
+  "east_harlem",
+  "fordham_bronx_pk",
+  "union_square_lower_manhattan"
+)
+
+# in time trends
+air_uhf_trends <- air %>%
+  filter(geo_type_name == "uhf34", name == "fine_particles_(pm_2.5)") %>%
+  group_by(geo_place_name, year = year(start_date)) %>%
+  summarise(mean_pm25 = mean(data_value, na.rm = TRUE), .groups = "drop") %>%
+  filter(geo_place_name %in% selected_areas)
+
+# Visualization
+ggplot(air_uhf_trends, aes(x = year, y = mean_pm25, color = geo_place_name)) +
+  geom_line(size = 1.2) +
+  geom_point(size = 2) +
+  labs(
+    title = "PM2.5 Trends in Selected UHF34 Areas",
+    x = "Year",
+    y = "Mean PM2.5",
+    color = "UHF34 Area"
+  ) +
+  theme_minimal()
+
+ggplot(
+  spatial_merged %>% filter(name == "fine_particles_(pm_2.5)"),
+  aes(x = health_insurance_pct, y = mean_pollution)
+) +
+  geom_point(color = "steelblue", size = 3) +
+  geom_smooth(method = "lm", se = FALSE, color = "darkred") +
+  labs(
+    title = "PM2.5 vs Health Insurance Coverage (UHF34)",
+    x = "Health Insurance Coverage (%)",
+    y = "Mean PM2.5"
+  ) +
+  theme_minimal()
+
+```
+
+Despite significant improvements in overall air quality in New York City over the past decade, the spatial distribution of these improvements has been uneven, with vulnerable communities still facing higher pollution exposure and health risks. The city-level trend map (Figure 1) shows a continuous decline in PM2.5 and NO₂ concentrations between 2008 and 2022, reflecting the overall effectiveness of emission control and traffic regulations. However, O₃ concentrations have shown an upward trend in recent years, suggesting that they are more significantly influenced by meteorological conditions and precursor substances, making them more difficult to control.
+
+The regional trend comparison map (Figure 2) further reveals the spatial unevenness of air quality improvement. Vulnerable communities such as East Harlem and Fordham Bronx had higher starting PM2.5 levels, smaller declines, and more pronounced fluctuations; in contrast, affluent areas such as Union Square/Lower Manhattan had lower pollution levels and more stable improvements. This difference indicates that although overall air quality has improved, vulnerable communities have not benefited proportionally.
+
+The correlation analysis map (Figure 3) reveals the systematic link between pollution exposure and socioeconomic conditions. A negative correlation exists between PM2.5 levels and health insurance coverage, indicating that socioeconomically disadvantaged groups are more likely to be exposed to highly polluted environments. This finding reinforces policy demands for environmental justice: improving air quality is not only a technical issue, but also a matter of equity.
+
+In conclusion, future air quality policies should continue to promote overall improvement while strengthening targeted interventions in vulnerable communities. This includes enhanced monitoring, increased healthcare coverage, and the promotion of green infrastructure development to achieve truly equitable environmental health protection.

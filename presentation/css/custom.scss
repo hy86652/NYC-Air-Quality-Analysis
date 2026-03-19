@@ -1,0 +1,97 @@
+//Future Customization
+
+/* css/custom.scss */
+
+/*-- scss:defaults --*/
+
+// Font
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&family=Open+Sans:wght@400;600&display=swap');
+
+//  (Quarto/Bootstrap )
+$font-family-sans-serif: "Open Sans", sans-serif !default;
+$presentation-heading-font: "Montserrat", sans-serif !default;
+
+// Color
+$body-bg: #ffffff !default;              
+$body-color: #2c3e50 !default;           
+$link-color: #29B6F6 !default;      
+$selection-bg: #B3E5FC !default;        
+$presentation-heading-color: #0288D1 !default; 
+
+//More
+$presentation-font-size-root: 32px !default; 
+
+/*-- scss:rules --*/
+
+/* title-slide design */
+#title-slide {
+  h1 {
+    color:  -webkit-linear-gradient(45deg, #0288D1, #26C6DA);
+    font-size: 2em;
+    font-weight: 800;
+    text-shadow: 2px 2px 0px rgba(255, 255, 255, 1), 
+                 4px 4px 10px rgba(0,0,0,0.1);
+    margin-bottom: 0.25em;
+  }
+
+  p.subtitle {
+    color: #4f5b66;
+    font-size: 1em;
+    font-weight: 600;
+    background: rgba(255, 255, 255, 0.7); 
+    display: inline-block; 
+    padding: 10px 10px;
+    border-radius: 50px;
+    border: 1px solid #B3E5FC;
+  }
+
+  .quarto-title-author-name, 
+  .date {
+    font-size: 1em;
+    font: inherit;
+    color: #2c3e50;
+    margin-top: 20px;
+  }
+}
+
+.reveal h2, .reveal h3 {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  background: -webkit-linear-gradient(45deg, #0288D1, #26C6DA);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin-bottom: 0.8em;
+}
+
+.reveal strong {
+  color: #0277BD; 
+  font-weight: 800;
+}
+
+.reveal .slide-logo {
+  max-height: 80px !important; 
+  z-index: 1000;
+}
+
+
+.glass-card {
+  background: rgba(225, 245, 254, 0.4); 
+  border: 1px solid rgba(179, 229, 252, 0.6);
+  border-radius: 15px;
+  padding: 20px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+  margin-bottom: 20px;
+  backdrop-filter: blur(5px); 
+}
+
+.callout {
+  border-left-width: 6px !important;
+  border-radius: 8px;
+  background-color: #F0F8FF !important; 
+}
+
+.reveal img {
+  border-radius: 10px;
+  box-shadow: 0 5px 15px rgba(0,0,0,0.1); 
+}
+

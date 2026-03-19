@@ -1,0 +1,292 @@
+
+
+/* FEMA-style selects */
+.fema-select .selectize-input {
+  background-color: #151515ff !important;
+  color: white !important;
+  border-radius: 6px !important;
+  border-width: 2px !important;
+  font-weight: 600 !important;
+  padding: 6px !important;
+}
+
+/* FEMA outline colors */
+.pm25 .selectize-input { border-color: #d96b70 !important; }
+.geo-type .selectize-input { border-color: #f4a259 !important; }
+.region-type .selectize-input { border-color: #6ab0d8 !important; }
+
+/* Reset button */
+#reset_overview {
+  background-color: #d96b70 !important;
+  color: white !important;
+  border: none !important;
+  font-weight: bold;
+  margin-top: 12px;
+}
+
+/* Black panel for Overview */
+#black_panel {
+  background-color: #0F0F0F !important;
+  padding: 18px;
+  border-radius: 10px;
+  color: white !important;
+}
+
+/* Titles inside black panel */
+.panel-title {
+  color: white !important;
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+
+/* Plotly dark-mode toolbar */
+.modebar {
+  filter: invert(100%) brightness(200%);
+}
+
+
+
+/* ------------------------------------------------------------
+   GLOBAL REUSABLE STYLES (Used across ALL tabs)
+------------------------------------------------------------- */
+
+/* DARK SIDEBAR (Use class = "sidebar-dark") */
+.sidebar-dark {
+  background-color: #1E1E1E !important;
+  padding: 20px;
+  border-radius: 8px;
+  color: white !important;
+}
+
+.sidebar-dark label {
+  color: #f0f0f0 !important;
+  font-weight: 600;
+}
+
+/* DARK PANEL (Use class = "panel-dark") */
+.panel-dark {
+  background-color: #0F0F0F !important;
+  padding: 25px;
+  border-radius: 10px;
+  color: white !important;
+  text-align: left !important; /* Prevent centered About text */
+}
+
+/* DARK PANEL TYPOGRAPHY */
+.panel-dark h1 {
+  font-size: 30px !important;
+  font-weight: 700 !important;
+  margin-bottom: 20px !important;
+}
+
+.panel-dark h2 {
+  font-size: 22px !important;
+  font-weight: 600 !important;
+  margin-top: 28px !important;
+  margin-bottom: 12px !important;
+}
+
+.panel-dark h3 {
+  font-size: 18px !important;
+  font-weight: 600 !important;
+  margin-top: 20px !important;
+  margin-bottom: 8px !important;
+  color: white !important;
+}
+
+.panel-dark p {
+  font-size: 15px !important;
+  line-height: 1.55 !important;
+  margin-bottom: 14px !important;
+}
+
+.panel-dark li {
+  font-size: 15px !important;
+  line-height: 1.55 !important;
+  margin-bottom: 6px !important;
+}
+
+/* Tone down strong tags so About text is readable */
+.panel-dark strong, 
+.panel-dark b {
+  font-weight: 600 !important;
+}
+
+/* FEMA dark selects (global) */
+.select-dark .selectize-input {
+  background-color: #000000 !important;
+  color: white !important;
+  border-radius: 6px !important;
+  border-width: 2px !important;
+  padding: 6px !important;
+  font-weight: 600 !important;
+}
+
+/* Active tab background highlight */
+.nav-panel-active {
+  background-color: #111111 !important;
+}
+
+/* ---------------------------------------------------------
+   VALUE BOX ROW
+--------------------------------------------------------- */
+.map-left h3,
+.trend-right h3 {
+  color: white !important;
+}
+.trend-right h4 {
+  color: white !important;
+}
+
+.value-box-row {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 25px;
+}
+
+.pollutant-wrapper  {
+  flex: 1;
+  padding: 16px 18px;
+  border-radius: 12px;
+  color: white !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 140px;
+}
+
+/* Colors for wrapper cards */
+.pm25-box { background-color: #e67e7e !important; }
+.no2-box  { background-color: #f4a259 !important; }
+.o3-box   { background-color: #7ac4a8 !important; }
+
+/* Remove bslib value-box background & padding */
+.pollutant-wrapper .bslib-value-box,
+.pollutant-wrapper .value-box {
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+.pollutant-wrapper {
+  flex: 1;
+  padding: 16px 18px;
+  border-radius: 12px;
+  color: white !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 120px !important;
+  max-height: 140px !important;
+}
+/* ---------------------------------------------------------
+   CUSTOM POLLUTANT CARDS — ONLY FOR NEIGHBORHOOD TAB
+---------------------------------------------------------- */
+
+#neighborhood_panel .value-box-row {
+  display: flex;
+  gap: 12px !important;
+  margin-bottom: 18px !important;
+}
+
+#neighborhood_panel .pollutant-wrapper {
+  flex: 2 1 0 !important;
+  margin: 0 !important;
+}
+
+#neighborhood_panel .pollutant-card {
+  width: 100% !important;
+  padding: 16px 20px !important;
+  border-radius: 20px !important;
+  min-height: 130px !important;
+  max-height: none !important;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: center !important;
+  align-items: center !important;
+  line-height: 1.15 !important; 
+  box-shadow: 0 4px 10px rgba(0,0,0,0.25);
+  color: white;
+  font-family: "Nunito", sans-serif;
+  font-size: 16px !important;
+}
+
+#neighborhood_panel .pollutant-card strong {
+  margin-bottom: 4px !important;
+  font-size: 17px !important;
+}
+
+#neighborhood_panel .pollutant-card em {
+  margin-top: 2px !important;
+  font-size: 14px !important;
+  opacity: 0.9;
+}
+
+/* Colors */
+#neighborhood_panel .pm25-card { background-color: #da6868ff !important; }
+#neighborhood_panel .no2-card  { background-color: #f0994dff !important; }
+#neighborhood_panel .o3-card   { background-color: #68c7a2ff !important; }
+
+/* Health Impact Page */
+.health-panel {
+  background-color: #9f9f9fff;    
+  padding: 20px;
+  border-radius: 10px;
+}
+
+/* Individual cards on that page */
+.health-card {
+  background-color: #f5f5f5;    
+  border-radius: 8px;
+}
+
+
+/* Apply Nunito to EVERYTHING inside this page */
+.health-impact-page * {
+    font-family: 'Nunito', sans-serif !important;
+}
+
+/* Override Bootstrap card header */
+.health-impact-page .card-header {
+    font-family: 'Nunito', sans-serif !important;
+    font-weight: 700;
+    font-size: 18px;
+}
+
+/* Sidebar labels + inputs */
+.health-impact-page label,
+.health-impact-page .form-label,
+.health-impact-page .btn,
+.health-impact-page .form-select,
+.health-impact-page .form-control {
+    font-family: 'Nunito', sans-serif !important;
+}
+
+/* 
+   PLOTLY TEXT FONT FIX
+  */
+.health-impact-page .plotly-graph-div .xtick text,
+.health-impact-page .plotly-graph-div .ytick text,
+.health-impact-page .plotly-graph-div .legendtext,
+.health-impact-page .plotly-graph-div .gtitle {
+    font-family: 'Nunito', sans-serif !important;
+}
+
+
+
+
+/* ---------------------------------------------------------
+   DYNAMIC VALUE BOX COLORS
+--------------------------------------------------------- */
+#neighborhood_panel .pollutant-card.value-high {
+  background-color: #d9534f !important; /* Red for high values */
+}
+
+#neighborhood_panel .pollutant-card.value-low {
+  background-color: #5cb85c !important; /* Green for low values */
+}

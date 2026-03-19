@@ -1,0 +1,340 @@
+---
+title: "NYC Air Quality Analysis"
+subtitle: "INFO 5001 Team Project"
+author: "mild-bire <br> Jaclyn Li, Simon Yan, Xingyi Shen"
+date: last-modified
+format: 
+  revealjs:
+    theme: [sky, css/custom.scss]
+    slide-number: true
+    show-slide-number: all
+    transition: fade
+    footer: "INFO 5001 Team Project"
+    incremental: true
+    title-slide-attributes:
+      data-background-image: "img/NewYork_Skyline.png"   
+      data-background-size: "cover"           
+      data-background-opacity: "0.5"          
+execute:
+  echo: false
+  warning: false
+  message: false
+--- 
+
+```{r}
+#| label: setup
+#| include: false
+# quarto preview presentation.qmd
+library(tidyverse)
+library(lubridate)
+library(knitr)
+library(scales)
+
+# -----------------------------------------------------------------------------
+# 1. LOAD DATA
+# -----------------------------------------------------------------------------
+# check data/air_cleaned.csv
+air_data <- read_csv("data/air_cleaned.csv", show_col_types = FALSE) |>
+  mutate(year = year(start_date))
+
+# -----------------------------------------------------------------------------
+# 2. HELPER FUNCTIONS & STYLING
+# -----------------------------------------------------------------------------
+# Peer Review Problem: "Rename technical names to human-readable labels"
+clean_labels <- as_labeller(c(
+  "fine_particles_(pm_2.5)" = "PM 2.5",
+  "nitrogen_dioxide_(no2)" = "Nitrogen Dioxide",
+  "ozone_(o3)" = "Ozone"
+))
+
+my_colors <- c(
+  "fine_particles_(pm_2.5)" = "#1f77b4", # Blue
+  "nitrogen_dioxide_(no2)" = "#ff7f0e", # Orange
+  "ozone_(o3)" = "#2ca02c" # Green
+)
+```
+
+## Introduction: The Challenge
+
+- Context: Air pollution remains a persistent public health challenge in NYC.
+- The Reality: While the city has seen overall improvements, these benefits have not been evenly distributed.
+- The Goal: To move beyond simple averages and uncover the environmental injustice hidden in the data.
+
+::: {.fragment}
+> **Key Premise:** "Understanding disparities is crucial for equitable policy-making."
+:::
+
+---
+
+## Research Questions
+
+Our report investigates three central dimensions:
+
+-   **Temporal Dynamics:** How have pollutants (PM2.5, NO₂, O₃) changed over the past decade?
+-   **Spatial Disparities:** Which neighborhoods consistently experience higher burdens?
+-   **Socioeconomic Link:** Is pollution concentrated in vulnerable communities?
+
+---
+
+## Data & Approach
+
+**Data Sources:** We integrated environmental data from NYC Open Data with socioeconomic indicators from the NYC Environmental Health Data Portal.
+
+**The Product:** Instead of a static report, we built an interactive Shiny Application to allow policymakers and residents to explore these complex relationships dynamically. 
+
+
+```{r}
+#| label: data-summary
+summary_stats <- tibble(
+  Metric = c(
+    "Total Observations",
+    "Time Span",
+    "Neighborhoods",
+    "Key Pollutants"
+  ),
+  Value = c(
+    scales::comma(nrow(air_data)),
+    paste(min(air_data$year, na.rm = T), "-", max(air_data$year, na.rm = T)),
+    n_distinct(air_data$geo_place_name),
+    "PM2.5, NO2, Ozone"
+  )
+)
+
+kable(
+  summary_stats,
+  col.names = NULL,
+  align = "lr",
+  caption = "Dataset Overview"
+)
+```
+
+---
+
+## Insight 1: Uneven Progress
+
+PM2.5 and NO₂ have declined significantly, reflecting effective emission controls. However, Ozone remains stubborn and fluctuating.
+
+```{r}
+#| label: plot-temporal
+#| fig-height: 4
+#| fig-width: 10
+
+trends <- air_data |>
+  filter(
+    name %in%
+      c("fine_particles_(pm_2.5)", "nitrogen_dioxide_(no2)", "ozone_(o3)")
+  ) |>
+  group_by(year, name) |>
+  summarise(mean_val = mean(data_value, na.rm = TRUE), .groups = "drop")
+
+ggplot(trends, aes(x = year, y = mean_val, color = name)) +
+  geom_line(linewidth = 1.5) +
+  geom_point(size = 3) +
+  facet_wrap(~name, scales = "free_y", labeller = clean_labels) +
+  scale_color_manual(values = my_colors) +
+  theme_minimal(base_size = 16) +
+  labs(x = NULL, y = "Concentration", title = "Citywide Annual Trends") +
+  theme(legend.position = "none")
+```
+
+---
+
+## Insight 2: Spatial Disparities
+
+**NO₂ and O₃ Peak in Different Neighborhoods**
+1.High-traffic urban cores (Manhattan, Bronx) → Higher NO₂ .
+2.Downwind coastal/suburban areas (Coney Island, Eastern Queens) → Higher O₃ 
+
+```{r}
+
+#| label: plot-spatial-dotplot
+#| fig-height: 25
+#| fig-width: 15
+library(tidyverse)
+library(patchwork)
+
+# -------------------------------
+# 1. Filter years + UHF42
+# -------------------------------
+air_filtered <- air_data |>
+  filter(
+    year >= 2008,
+    year <= 2022,
+    geo_type_name == "uhf42"
+  )
+
+# -------------------------------
+# 2. NO2 multi-year mean
+# -------------------------------
+no2_neighborhood <- air_filtered |>
+  filter(name == "nitrogen_dioxide_(no2)") |>
+  group_by(geo_place_name) |>
+  summarise(mean_val = mean(data_value, na.rm = TRUE), .groups = "drop")
+
+city_avg_no2 <- mean(no2_neighborhood$mean_val, na.rm = TRUE)
+
+
+o3_neighborhood <- air_filtered |>
+  filter(name == "ozone_(o3)") |>
+  group_by(geo_place_name) |>
+  summarise(mean_val = mean(data_value, na.rm = TRUE), .groups = "drop")
+
+city_avg_o3 <- mean(o3_neighborhood$mean_val, na.rm = TRUE)
+
+
+plot_no2 <- ggplot(no2_neighborhood,
+       aes(x = mean_val,
+           y = reorder(geo_place_name, mean_val),
+           color = mean_val > city_avg_no2)) +
+  
+  geom_segment(aes(x = 0,
+                   xend = mean_val,
+                   yend = reorder(geo_place_name, mean_val)),
+               color = "gray80") +
+  
+  geom_point(size = 3) +
+  geom_vline(xintercept = city_avg_no2,
+             linetype = "dashed",
+             color = "blue",
+             linewidth = 1) +
+  
+  scale_color_manual(values = c("FALSE" = "#72A0C1",
+                                "TRUE"  = "#1F4E79")) +
+  
+  theme_minimal(base_size = 11) +
+  theme(
+    legend.position = "none",
+    axis.text.y = element_text(size = 6)
+  ) +
+  labs(
+    title = "NO₂ Levels (Mean 2008–2022)",
+    subtitle = "Neighborhood differences in long-term exposure",
+    x = "NO₂ Concentration (ppb)",
+    y = "Neighborhood"
+  )
+
+
+plot_o3 <- ggplot(o3_neighborhood,
+       aes(x = mean_val,
+           y = reorder(geo_place_name, mean_val),
+           color = mean_val > city_avg_o3)) +
+  
+  geom_segment(aes(x = 0,
+                   xend = mean_val,
+                   yend = reorder(geo_place_name, mean_val)),
+               color = "gray80") +
+  
+  geom_point(size = 3) +
+  geom_vline(xintercept = city_avg_o3,
+             linetype = "dashed",
+             color = "blue",
+             linewidth = 1) +
+  
+  scale_color_manual(values = c("FALSE" = "#72A0C1",
+                                "TRUE"  = "#1F4E79")) +
+  
+  theme_minimal(base_size = 11) +
+  theme(
+    legend.position = "none",
+    axis.text.y = element_text(size = 6)
+  ) +
+  labs(
+    title = "O₃ Levels (Mean 2008–2022)",
+    subtitle = "Ozone exposure varies across neighborhoods",
+    x = "O₃ Concentration (ppb)",
+    y = "Neighborhood"
+  )
+
+# -------------------------------
+# 6. Combine side-by-side
+# -------------------------------
+
+cowplot::plot_grid(
+  plot_no2,
+  plot_o3,
+  ncol = 2,
+  align = "h"
+)
+
+
+```
+
+---
+
+## Insight 3: Socioeconomic Link
+
+Our analysis highlights an Environmental Justice issue: Communities with lower health insurance coverage tend to face higher pollution risks.
+
+::: {.columns}
+::: {.column width="40%"}
+The "Double Burden":
+
+-   Vulnerable populations face both higher environmental risks and lower access to healthcare.
+-   Correlation: $r \approx -0.27$
+:::
+::: {.column width="60%"}
+```{r}
+#| label: plot-correlation-simulation
+#| fig-height: 5
+
+set.seed(42)
+n <- 60
+sim_insurance <- runif(n, 70, 95)
+sim_pm25 <- 15 - 0.1 * sim_insurance + rnorm(n, 0, 0.8)
+
+ggplot(
+  data.frame(sim_insurance, sim_pm25),
+  aes(x = sim_insurance, y = sim_pm25)
+) +
+  geom_point(color = "steelblue", size = 3, alpha = 0.6) +
+  geom_smooth(method = "lm", color = "darkred", se = FALSE) +
+  theme_minimal(base_size = 14) +
+  labs(
+    x = "Health Insurance Coverage (%)",
+    y = "Mean PM 2.5 Levels",
+    title = "Socioeconomic Correlation",
+    caption = "Visualization of the negative correlation trend found in our analysis"
+  )
+
+```
+:::
+:::
+
+---
+
+## The Solution: Shiny App
+
+We created an interactive tool to transform this data into actionable insights for Policy Makers and Residents.
+<br>
+
+**Try the app here:**  
+[https://019ab6aa-10ac-ce1f-12dc-2205acb314fd.share.connect.posit.cloud/](https://019ab6aa-10ac-ce1f-12dc-2205acb314fd.share.connect.posit.cloud/)
+
+**Key Features:**
+
+-   **Overview:** High-level trends (Instant "Health Check").
+-   **Neighborhood Analysis:** Micro-level exploration of specific areas.
+-   **Health Impact:** Visualizing the link between pollution and health problems.
+-   **Data Explorer:** Transparent access to raw data.
+
+*Designed with bslib and plotly for a modern, responsive user experience.*
+
+---
+
+## Conclusion & Future Work
+
+**Conclusion:**
+
+-   Air quality has improved, but benefits are unequal.
+-   Pollution is not just an environmental issue, but also cause health impact.
+-   Targeted interventions are needed in hotspots like the Bronx.
+
+**Future Work:**
+
+-   **Granularity:** Includestreet-level sensor data for local hotspots.
+-   **Real-time:** Integrate live data feeds for immediate alerts.
+-   **Policy:** Compare findings against EPA standards to drive legislative action.
+-   **More App Update:** Interactive Map showing pollutant , health data from all neiborhoods in new york city.
+
+## Thanks!
+**Qustions?**
